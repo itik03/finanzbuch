@@ -5,5 +5,19 @@
   "scope": "/finanzbuch/",
   "display": "standalone",
   "background_color": "#09090b",
-  "theme_color": "#09090b"
+  "theme_color": "#09090b",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%2309090b'/%3E%3Ccircle cx='96' cy='96' r='74' fill='none' stroke='%23dc2626' stroke-width='8'/%3E%3Cpath d='M96 36c16 28 38 42 38 68a38 38 0 0 1-76 0c0-18 11-31 20-43 2 12 9 18 15 21-4-15-2-31 3-46z' fill='%23f97316'/%3E%3Cpath d='M96 68c9 15 20 23 20 37a20 20 0 0 1-40 0c0-10 6-17 11-23 1 7 5 10 8 11-2-8-1-17 1-25z' fill='%23facc15'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='108' fill='%2309090b'/%3E%3Ccircle cx='256' cy='256' r='196' fill='none' stroke='%23dc2626' stroke-width='20'/%3E%3Cpath d='M256 96c42 74 102 112 102 182a102 102 0 0 1-204 0c0-48 30-82 54-114 5 32 24 48 40 56-10-40-5-82 8-124z' fill='%23f97316'/%3E%3Cpath d='M256 182c24 40 54 62 54 98a54 54 0 0 1-108 0c0-26 16-46 30-62 3 18 13 26 21 30-5-22-3-46 3-66z' fill='%23facc15'/%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
 }
