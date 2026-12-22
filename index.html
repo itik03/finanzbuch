@@ -6,52 +6,105 @@
   <title>Finanzbuch – Fixkosten & Archiv</title>
   <style>
     body { font-family: system-ui, sans-serif; margin: 24px; background: #111318; color: #eef1f6; }
-    .tabs { display: flex; gap: 8px; margin-bottom: 16px; }
-    button { padding: 8px 14px; border: 1px solid #394152; background: #1c212b; color: #eef1f6; border-radius: 6px; cursor: pointer; }
-    button.active { background: #2d5bff; border-color: #2d5bff; }
-    table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-    th, td { border-bottom: 1px solid #282f3d; padding: 10px; text-align: left; }
+    .stack { display: flex; flex-direction: column; gap: 16px; max-width: 900px; }
+    details.panel { border: 1px solid #2b3242; border-radius: 10px; background: #171b24; overflow: hidden; }
+    details.panel > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 14px 16px;
+      background: #1d222e;
+      font-weight: 600;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+    details.panel > summary::-webkit-details-marker { display: none; }
+    .panel-body { padding: 14px 16px; }
     .row-form { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-    input { padding: 8px; border-radius: 6px; border: 1px solid #394152; background: #181c24; color: #eef1f6; }
+    input { padding: 8px 10px; border-radius: 6px; border: 1px solid #394152; background: #11141b; color: #eef1f6; }
+    button { padding: 7px 12px; border: 1px solid #3d475c; background: #232a38; color: #eef1f6; border-radius: 6px; cursor: pointer; }
+    button.primary { background: #2d5bff; border-color: #2d5bff; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { border-bottom: 1px solid #282f3d; padding: 10px 8px; text-align: left; }
     .muted { color: #9aa4b8; font-size: 0.9rem; }
+    .badge-arch { color: #fbbf24; font-weight: 600; }
+    .badge-act { color: #34d399; font-weight: 600; }
   </style>
 </head>
 <body>
-  <h1>Finanzbuch</h1>
-  <div class="tabs">
-    <button id="tab-active" class="active" onclick="switchTab('active')">Fixkosten (Aktiv)</button>
-    <button id="tab-archive" onclick="switchTab('archive')">Archiv</button>
-  </div>
+  <div class="stack">
+    <h1>Finanzbuch</h1>
 
-  <div id="create-section" class="row-form">
-    <input id="title-input" type="text" placeholder="Bezeichnung (z. B. Internet)" />
-    <input id="amount-input" type="number" step="0.01" placeholder="Betrag (€)" />
-    <button onclick="addFixedCost()">Hinzufügen</button>
-  </div>
+    <!-- 1. OBEN: Neue Fixkosten aufklappbar -->
+    <details class="panel" id="panel-create" open>
+      <summary>
+        <span>+ Neue Fixkosten eintragen</span>
+        <span class="muted">auf-/zuklappen</span>
+      </summary>
+      <div class="panel-body">
+        <div class="row-form">
+          <input id="title-input" type="text" placeholder="Bezeichnung (z. B. Internet)" />
+          <input id="amount-input" type="number" step="0.01" placeholder="Betrag (€)" />
+          <button class="primary" onclick="addFixedCost()">Hinzufügen</button>
+        </div>
+      </div>
+    </details>
 
-  <div id="summary" class="muted"></div>
-  <table>
-    <thead>
-      <tr>
-        <th>Bezeichnung</th>
-        <th>Betrag</th>
-        <th>Status</th>
-        <th>Aktion</th>
-      </tr>
-    </thead>
-    <tbody id="list-body"></tbody>
-  </table>
+    <!-- 2. MITTE: Aktive Fixkosten untereinander -->
+    <details class="panel" id="panel-active" open>
+      <summary>
+        <span id="active-summary-title">Aktive Fixkosten (0)</span>
+        <span id="active-summary-sum" class="muted">0,00 €</span>
+      </summary>
+      <div class="panel-body">
+        <table>
+          <thead>
+            <tr>
+              <th>Bezeichnung</th>
+              <th>Betrag</th>
+              <th>Status</th>
+              <th>Aktion</th>
+            </tr>
+          </thead>
+          <tbody id="active-body"></tbody>
+        </table>
+      </div>
+    </details>
+
+    <!-- 3. UNTEN: Archivierte Fixkosten untereinander -->
+    <details class="panel" id="panel-archive" open>
+      <summary>
+        <span id="archive-summary-title">Archivierte Fixkosten (0)</span>
+        <span id="archive-summary-sum" class="muted">0,00 €</span>
+      </summary>
+      <div class="panel-body">
+        <table>
+          <thead>
+            <tr>
+              <th>Bezeichnung</th>
+              <th>Betrag</th>
+              <th>Status</th>
+              <th>Aktion</th>
+            </tr>
+          </thead>
+          <tbody id="archive-body"></tbody>
+        </table>
+      </div>
+    </details>
+  </div>
 
   <script>
-    const STORAGE_KEY = 'finanzbuch_fixkosten_v1';
-    let currentTab = 'active';
+    const STORAGE_KEY = 'finanzbuch_fixkosten_v2';
 
     function normalizeItem(raw) {
+      const isArchived = raw.archived === true || raw.status === 'archived';
       return {
-        id: String(raw.id ?? crypto.randomUUID()),
+        id: String(raw.id ?? (Date.now() + '-' + Math.random().toString(36).slice(2, 7))),
         title: String(raw.title ?? ''),
         amount: Number(raw.amount ?? 0),
-        archived: Boolean(raw.archived ?? (raw.status === 'archived'))
+        archived: isArchived,
+        status: isArchived ? 'archived' : 'active'
       };
     }
 
@@ -69,9 +122,9 @@
 
     if (items.length === 0) {
       items = [
-        normalizeItem({ id: 1, title: 'Miete', amount: 650, archived: false }),
-        normalizeItem({ id: 2, title: 'Strom / Wärmepumpe', amount: 95, archived: false }),
-        normalizeItem({ id: 3, title: 'Altes Streaming-Abo', amount: 14.99, archived: true })
+        normalizeItem({ id: '1', title: 'Miete', amount: 650, archived: false }),
+        normalizeItem({ id: '2', title: 'Strom / Wärmepumpe', amount: 95, archived: false }),
+        normalizeItem({ id: '3', title: 'Altes Streaming-Abo', amount: 14.99, archived: true })
       ];
       saveItems();
     }
@@ -101,53 +154,30 @@
 
     function setArchived(id, archived) {
       const targetId = String(id);
-      items = items.map(item =>
-        String(item.id) === targetId ? { ...item, archived: Boolean(archived) } : item
-      );
+      const makeArchived = Boolean(archived);
+
+      items = items.map(item => {
+        if (String(item.id) !== targetId) return item;
+        return {
+          ...item,
+          archived: makeArchived,
+          status: makeArchived ? 'archived' : 'active'
+        };
+      });
+
       saveItems();
+
+      if (makeArchived) {
+        document.getElementById('panel-archive').open = true;
+      }
       render();
     }
 
-    function switchTab(tab) {
-      currentTab = tab === 'archive' ? 'archive' : 'active';
-      document.getElementById('tab-active').classList.toggle('active', currentTab === 'active');
-      document.getElementById('tab-archive').classList.toggle('active', currentTab === 'archive');
-      document.getElementById('create-section').style.display = currentTab === 'active' ? 'flex' : 'none';
-      render();
-    }
-
-    function render() {
-      const filtered = items.filter(item =>
-        currentTab === 'archive' ? item.archived === true : item.archived !== true
-      );
-
-      const sum = filtered.reduce((acc, item) => acc + Number(item.amount || 0), 0);
-      document.getElementById('summary').textContent =
-        (currentTab === 'archive' ? 'Archivierte Einträge: ' : 'Aktive Fixkosten: ') +
-        filtered.length + ' | Summe: ' + sum.toFixed(2) + ' €';
-
-      const tbody = document.getElementById('list-body');
-      tbody.innerHTML = '';
-
-      if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="4" class="muted">Keine Einträge in dieser Ansicht.</td></tr>';
-        return;
-      }
-
-      for (const item of filtered) {
-        const tr = document.createElement('tr');
-        const actionBtn = item.archived
-          ? `<button onclick="setArchived('${item.id}', false)">Wiederherstellen</button>`
-          : `<button onclick="setArchived('${item.id}', true)">Archivieren</button>`;
-
-        tr.innerHTML = `
-          <td>${escapeHtml(item.title)}</td>
-          <td>${Number(item.amount).toFixed(2)} €</td>
-          <td>${item.archived ? 'Archiviert' : 'Aktiv'}</td>
-          <td>${actionBtn}</td>
-        `;
-        tbody.appendChild(tr);
-      }
+    function formatEur(val) {
+      return Number(val || 0).toLocaleString('de-DE', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+      }) + ' €';
     }
 
     function escapeHtml(str) {
@@ -156,6 +186,51 @@
         .replaceAll('<', '&lt;')
         .replaceAll('>', '&gt;')
         .replaceAll('"', '&quot;');
+    }
+
+    function renderTable(tbodyId, rows, isArchiveTable) {
+      const tbody = document.getElementById(tbodyId);
+      tbody.innerHTML = '';
+
+      if (rows.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="muted">${
+          isArchiveTable ? 'Keine archivierten Fixkosten vorhanden.' : 'Keine aktiven Fixkosten vorhanden.'
+        }</td></tr>`;
+        return;
+      }
+
+      for (const item of rows) {
+        const tr = document.createElement('tr');
+        const safeId = escapeHtml(item.id);
+        const btn = isArchiveTable
+          ? `<button onclick="setArchived('${safeId}', false)">Wiederherstellen</button>`
+          : `<button onclick="setArchived('${safeId}', true)">Archivieren</button>`;
+
+        tr.innerHTML = `
+          <td>${escapeHtml(item.title)}</td>
+          <td>${formatEur(item.amount)}</td>
+          <td class="${isArchiveTable ? 'badge-arch' : 'badge-act'}">${isArchiveTable ? 'Archiviert' : 'Aktiv'}</td>
+          <td>${btn}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function render() {
+      const activeItems = items.filter(i => !(i.archived === true || i.status === 'archived'));
+      const archivedItems = items.filter(i => i.archived === true || i.status === 'archived');
+
+      const activeSum = activeItems.reduce((acc, i) => acc + Number(i.amount || 0), 0);
+      const archiveSum = archivedItems.reduce((acc, i) => acc + Number(i.amount || 0), 0);
+
+      document.getElementById('active-summary-title').textContent = `Aktive Fixkosten (${activeItems.length})`;
+      document.getElementById('active-summary-sum').textContent = formatEur(activeSum);
+
+      document.getElementById('archive-summary-title').textContent = `Archivierte Fixkosten (${archivedItems.length})`;
+      document.getElementById('archive-summary-sum').textContent = formatEur(archiveSum);
+
+      renderTable('active-body', activeItems, false);
+      renderTable('archive-body', archivedItems, true);
     }
 
     render();
