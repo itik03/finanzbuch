@@ -620,31 +620,42 @@
                 </div>
             </div>
 
-            <!-- Liste aktiver Fixkosten -->
-            <div class="rengoku-card rounded-2xl p-3.5 sm:p-4 space-y-3">
+            <!-- Unter-Reiter: Aktive Fixkosten vs. Archivierte Fixkosten -->
+            <div class="rengoku-card rounded-2xl p-1.5 grid grid-cols-2 gap-1.5">
+                <button type="button" id="fixed-subtab-active" onclick="switchFixedSubtab('active')"
+                    class="py-2 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-red-600/25 via-orange-500/20 to-amber-500/20 border border-orange-500/55 text-amber-200 flex items-center justify-center gap-2 transition">
+                    <i data-lucide="layers" class="w-3.5 h-3.5 text-orange-400 shrink-0"></i>
+                    <span>Aktive Verträge</span>
+                    <span id="fixed-list-count" class="text-[11px] font-mono px-1.5 py-0.5 rounded-full bg-black/40 text-amber-100">0</span>
+                </button>
+                <button type="button" id="fixed-subtab-archive" onclick="switchFixedSubtab('archive')"
+                    class="py-2 px-3 rounded-xl text-xs font-semibold bg-[#09090b] border border-[#27272a] text-zinc-400 hover:text-amber-200 flex items-center justify-center gap-2 transition">
+                    <i data-lucide="archive" class="w-3.5 h-3.5 text-zinc-400 shrink-0"></i>
+                    <span>Archiv</span>
+                    <span id="fixed-archive-count" class="text-[11px] font-mono px-1.5 py-0.5 rounded-full bg-white/5 text-zinc-400">0</span>
+                </button>
+            </div>
+
+            <!-- Unter-Tab 1: Aktive Verträge & Daueraufträge -->
+            <div id="fixed-panel-active" class="rengoku-card rounded-2xl p-3.5 sm:p-4 space-y-3">
                 <div class="flex items-center justify-between">
                     <h2 class="text-xs sm:text-sm font-bold text-amber-200 flex items-center gap-2">
                         <i data-lucide="layers" class="w-4 h-4 text-orange-400"></i>
                         <span>Aktive Verträge & Daueraufträge</span>
-                        <span id="fixed-list-count" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/5 text-zinc-400 font-normal">0</span>
                     </h2>
                 </div>
                 <div id="fixed-list" class="space-y-2"></div>
             </div>
 
-            <!-- Einklappbares Fixkosten-Archiv -->
-            <div id="fixed-archive-card" class="hidden rengoku-card rounded-2xl overflow-hidden">
-                <button type="button" onclick="toggleFixedArchivePanel()" aria-expanded="false" id="fixed-archive-toggle-btn" class="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 flex items-center justify-between gap-2 text-left hover:bg-white/[0.03] transition">
-                    <span class="text-xs sm:text-sm font-bold text-zinc-300 flex items-center gap-2">
-                        <i data-lucide="archive" class="w-4 h-4 text-zinc-400 shrink-0"></i>
-                        <span>Fixkosten-Archiv (Archivierte / Inaktive Verträge)</span>
-                        <span id="fixed-archive-count" class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/5 text-zinc-400 font-normal">0</span>
-                    </span>
-                    <i data-lucide="chevron-down" id="fixed-archive-chevron" class="w-4 h-4 text-zinc-400 transition-transform duration-200"></i>
-                </button>
-                <div id="fixed-archive-collapsible" class="hidden px-3.5 pb-3.5 pt-2 sm:px-4 sm:pb-4 border-t border-[#27272a] space-y-2">
-                    <div id="fixed-archive-list" class="space-y-2"></div>
+            <!-- Unter-Tab 2: Archivierte Fixkosten -->
+            <div id="fixed-panel-archive" class="hidden rengoku-card rounded-2xl p-3.5 sm:p-4 space-y-3">
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xs sm:text-sm font-bold text-zinc-200 flex items-center gap-2">
+                        <i data-lucide="archive" class="w-4 h-4 text-amber-400"></i>
+                        <span>Archivierte Fixkosten</span>
+                    </h2>
                 </div>
+                <div id="fixed-archive-list" class="space-y-2"></div>
             </div>
         </section>
 
@@ -3450,17 +3461,30 @@
             }
         }
 
-        function toggleFixedArchivePanel() {
-            const panel = document.getElementById('fixed-archive-collapsible');
-            const chevron = document.getElementById('fixed-archive-chevron');
-            const btn = document.getElementById('fixed-archive-toggle-btn');
-            if (!panel) return;
-            const willOpen = panel.classList.contains('hidden');
-            panel.classList.toggle('hidden', !willOpen);
-            if (btn) btn.setAttribute('aria-expanded', String(willOpen));
-            if (chevron) chevron.style.transform = willOpen ? 'rotate(180deg)' : 'rotate(0deg)';
-        }
+        let fixedSubtab = 'active';
 
+        function switchFixedSubtab(subtab) {
+            fixedSubtab = subtab === 'archive' ? 'archive' : 'active';
+            const activePanel = document.getElementById('fixed-panel-active');
+            const archivePanel = document.getElementById('fixed-panel-archive');
+            const activeBtn = document.getElementById('fixed-subtab-active');
+            const archiveBtn = document.getElementById('fixed-subtab-archive');
+
+            if (activePanel) activePanel.classList.toggle('hidden', fixedSubtab !== 'active');
+            if (archivePanel) archivePanel.classList.toggle('hidden', fixedSubtab !== 'archive');
+
+            if (activeBtn) {
+                activeBtn.className = fixedSubtab === 'active'
+                    ? 'py-2 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-red-600/25 via-orange-500/20 to-amber-500/20 border border-orange-500/55 text-amber-200 flex items-center justify-center gap-2 transition'
+                    : 'py-2 px-3 rounded-xl text-xs font-semibold bg-[#09090b] border border-[#27272a] text-zinc-400 hover:text-amber-200 flex items-center justify-center gap-2 transition';
+            }
+            if (archiveBtn) {
+                archiveBtn.className = fixedSubtab === 'archive'
+                    ? 'py-2 px-3 rounded-xl text-xs font-bold bg-gradient-to-r from-red-600/25 via-orange-500/20 to-amber-500/20 border border-orange-500/55 text-amber-200 flex items-center justify-center gap-2 transition'
+                    : 'py-2 px-3 rounded-xl text-xs font-semibold bg-[#09090b] border border-[#27272a] text-zinc-400 hover:text-amber-200 flex items-center justify-center gap-2 transition';
+            }
+            if (typeof lucide !== 'undefined') lucide.createIcons();
+        }
         function setFixType(type) {
             const hidden = document.getElementById('fix-type');
             if (hidden) hidden.value = type;
@@ -3804,6 +3828,7 @@
                     archiveList.innerHTML = archiveItems.map(fix => renderFixedCardHtml(fix, false)).join('');
                 }
             }
+                    switchFixedSubtab(fixedSubtab);
         }
 
         // Fixkosten bearbeiten Modal
